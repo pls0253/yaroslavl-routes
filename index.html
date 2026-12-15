@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Ярославль — маршруты на карте | RouteLab</title>
+<meta name="claude:search" content="Планировщик маршрутов общественного транспорта по Ярославлю на карте OpenStreetMap: адреса «Откуда» и «Куда», поиск улиц, помощник для ввода, расширенный поиск вариантов на автобусе, троллейбусе и трамвае. Светлый интерфейс, падающий снег.">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Маршруты">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Маршруты">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--tx:#17212b;--mut:#5b6773;--bd:#d9dfe3;--ac:#0f6b5c;--acx:#fff;--sel:#e3f1ee}
+@media(prefers-color-scheme:dark){:root{--bg:#12181d;--card:#1b242b;--tx:#e8eef1;--mut:#9aa8b2;--bd:#2c3943;--ac:#4cc3ae;--acx:#0b1a17;--sel:#1f3a38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.app{max-width:1300px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-areas:"form" "map" "res" "note"}
+@media(min-width:900px){.app{grid-template-columns:410px 1fr;grid-template-areas:"form map" "res map" "note map";align-items:start;grid-template-rows:auto auto 1fr}#map{position:sticky;top:16px;height:calc(100vh - 32px)!important}}
+h1{font-size:22px;margin:0 0 12px}
+.form{grid-area:form;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+input[type=text],input[type=time]{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:11px 12px;min-height:44px}
+.stack{display:grid;gap:10px}.row{display:flex;gap:8px;margin-top:12px}.row input{max-width:130px}
+.go{flex:1;min-height:46px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font:inherit;font-weight:700;cursor:pointer}
+.modes label{display:inline-flex;gap:6px;align-items:center;margin:8px 12px 0 0;font-size:14px;color:var(--tx)}
+#st{margin-top:10px;font-size:14px;color:var(--mut)}
+#map{grid-area:map;height:360px;border-radius:14px;border:1px solid var(--bd);z-index:0}
+.res{grid-area:res;display:grid;gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer}
+.card[aria-pressed="true"]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac);background:var(--sel)}
+.top{display:flex;justify-content:space-between;align-items:baseline}.t{font-size:24px;font-weight:700}
+.meta{color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.chip{color:#fff;border-radius:7px;padding:2px 8px;font-weight:700;font-size:13px}
+.det{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px}.det li{padding-left:12px;border-left:3px solid var(--bd)}.det small{color:var(--mut);display:block}
+.note{grid-area:note;font-size:13px;color:var(--mut)}
+/* redesign (disabled)
+:root{--ac:#0d5c75;--acx:#fff;--rd:#c8402f;--bg:#eef2f4;--card:#fbfcfc;--tx:#14212b;--mut:#5a6874;--bd:#dbe2e6;--sel:#e4f0f4}
+@media(prefers-color-scheme:dark){:root{--ac:#56bcd9;--acx:#06222b;--rd:#ff8a76;--bg:#10171c;--card:#182229;--tx:#e8eff2;--mut:#9aabb5;--bd:#2a3841;--sel:#1b3641}.leaflet-tile-pane{filter:brightness(.72) contrast(1.1) saturate(.8)}}
+body{font-family:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+#map{position:fixed!important;inset:0;height:auto!important;border:0;border-radius:0;z-index:0}
+.app{display:block;max-width:none;padding:0}
+.panel{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:56vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -6px 30px rgba(10,30,40,.22);padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.panel::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--bd);margin:0 auto 12px}
+@media(min-width:900px){.panel{left:16px;top:16px;bottom:16px;right:auto;width:430px;max-height:none;border-radius:20px;box-shadow:0 10px 40px rgba(10,30,40,.25);padding:20px}.panel::before{display:none}}
+.form{background:none;border:0;padding:0}
+h1{display:flex;align-items:center;gap:12px;font-size:20px;line-height:1.15;margin:0 0 16px;font-weight:700}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:3px}
+.logo{flex:none;width:44px;height:44px;border-radius:12px;background:var(--rd);color:#fff;display:grid;place-items:center;font-size:25px;font-weight:700}
+.stack{gap:12px}
+input[type=text]{padding:12px 14px 12px 40px;border-radius:12px;font-size:16px}
+input[type=text]:focus{outline:2px solid var(--ac);border-color:transparent}
+#from,#to{background-repeat:no-repeat;background-position:15px center}
+#from{background-image:radial-gradient(circle,var(--ac) 0 5px,transparent 6px)}
+#to{background-image:radial-gradient(circle,var(--rd) 0 5px,transparent 6px)}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.modes label{position:relative;margin:0;padding:7px 14px;border:1px solid var(--bd);border-radius:999px;cursor:pointer;font-size:14px}
+.modes input{position:absolute;opacity:0;pointer-events:none}
+.modes label:has(input:checked){background:var(--ac);border-color:var(--ac);color:var(--acx)}
+.modes label:has(input[value=bus]:checked){background:#2e8f55;border-color:#2e8f55;color:#fff}
+.modes label:has(input[value=trolleybus]:checked){background:#2b6fd6;border-color:#2b6fd6;color:#fff}
+.modes label:has(input[value=tram]:checked){background:#cf4343;border-color:#cf4343;color:#fff}
+.modes label:has(input:focus-visible){outline:3px solid var(--ac);outline-offset:2px}
+.row{margin-top:14px}
+input[type=time]{border-radius:12px;text-align:center}
+.go{border-radius:12px;min-height:48px;font-size:16px}.go:disabled{opacity:.5;cursor:wait}
+.go:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+#st:not(:empty){margin-top:14px;padding:9px 12px;border-radius:10px;background:var(--bg)}
+.res{margin-top:14px}
+.card{border-radius:14px;padding:14px 16px;transition:border-color .15s}
+.card:hover{border-color:var(--ac)}
+.card[aria-pressed="true"]{box-shadow:none;border-color:var(--ac);border-left-width:5px}
+.t{font-size:26px;line-height:1.1}
+.chips{color:var(--mut)}.chip{border-radius:8px;padding:3px 9px}
+.det{margin-top:14px;gap:10px;padding-left:6px}
+.det li{position:relative;border-left:2px solid var(--bd);padding:0 0 4px 16px}
+.det li::before{content:"";position:absolute;left:-7px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--ac)}
+.det li:last-child{border-left-color:transparent}.det li:last-child::before{border-color:var(--rd);background:var(--rd)}
+.note{margin:16px 0 0;font-size:12px;line-height:1.4}
+.leaflet-tooltip{border-radius:8px;font-family:inherit}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.helper{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--sel);font-size:14px;line-height:1.4}
+.helper:empty{display:none}
+.helper p{margin:0 0 8px}.helper p:last-child{margin:0}
+.helper b{display:block;font-size:13px;margin-bottom:4px}
+.sg{display:block;width:100%;text-align:left;margin:0 0 6px;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;cursor:pointer}
+.sg:hover{border-color:var(--ac)}
+.sg small{display:block;color:var(--mut)}
+.qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qk button{padding:6px 11px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+*/
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2000}
+.helper{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--sel);font-size:14px;line-height:1.4}
+.helper:empty{display:none}
+.helper p{margin:0 0 8px}.helper p:last-child{margin:0}
+.helper b{display:block;font-size:13px;margin-bottom:4px}
+.sg{display:block;width:100%;text-align:left;margin:0 0 6px;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;cursor:pointer}
+.sg small{display:block;color:var(--mut)}
+.qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qk button,.sm{padding:6px 11px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.sg:hover,.qk button:hover,.sm:hover{border-color:var(--ac)}
+.sg:focus-visible,.qk button:focus-visible,.sm:focus-visible,.sbtn:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.srow{display:flex;gap:8px;margin-top:12px}
+.sbtn{min-width:90px;border:1px solid var(--ac);background:transparent;color:var(--ac);border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.sr{display:flex;gap:6px;margin:0 0 6px;align-items:stretch}.sr .sg{margin:0;flex:1}.sr .sm{border-radius:10px}
+.inst{display:block;width:100%;margin-top:12px;min-height:44px;padding:0 12px}.inst[hidden]{display:none}.inst.top{margin:0 0 12px}
+
+/* PROMPTLAB REDESIGN — сохранена исходная логика маршрутов */
+:root{
+ --bg:#0b0a12;--card:#151321;--tx:#f7f4ff;--mut:#aaa2ba;--bd:#342b48;
+ --ac:#b99aff;--acx:#170f24;--sel:#241b35;--rd:#ff8dbd;
+ color-scheme:dark
+}
+@media(prefers-color-scheme:light){:root{color-scheme:dark}}
+body{
+ background:radial-gradient(ellipse at 75% 0%,#48286a55,transparent 34%),
+ radial-gradient(ellipse at 0% 50%,#24163b66,transparent 38%),var(--bg);
+ color:var(--tx);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.app{max-width:1480px;padding:18px;gap:16px}
+@media(min-width:900px){
+ .app{grid-template-columns:410px minmax(0,1fr);grid-template-areas:"form map" "res map" "note map";grid-template-rows:auto auto 1fr}
+ #map{position:sticky;top:18px;height:calc(100vh - 36px)!important;min-height:580px}
+}
+.form,.card{background:linear-gradient(145deg,#1b1728,#13111d);border:1px solid #ffffff19;box-shadow:0 12px 38px #0003}
+.form{border-radius:22px;padding:22px}
+h1{font-size:25px;letter-spacing:-.8px;font-weight:850;margin:0 0 18px}
+h1:before{content:"✦";display:inline-grid;place-items:center;width:39px;height:39px;margin-right:10px;border-radius:12px;background:#b99aff22;color:#d4bdff;font-size:21px;vertical-align:middle}
+label{color:#b8adc9;font-weight:650;letter-spacing:.15px}
+input[type=text],input[type=time]{background:#100e18;color:#f8f4ff;border:1px solid #403651;border-radius:13px;padding:13px 14px;min-height:48px;transition:.18s}
+input[type=text]:focus,input[type=time]:focus{outline:2px solid #b99aff;border-color:transparent;box-shadow:0 0 0 5px #b99aff19}
+input::placeholder{color:#82788f}
+.srow{margin-top:13px}
+.sbtn{border-color:#9c7bd0;color:#d7c6ff;background:#b99aff12;border-radius:12px;padding:0 14px}
+.sbtn:hover{background:#b99aff25}
+.go{background:linear-gradient(110deg,#aa87f0,#d59bdc);color:#170f24;border-radius:13px;min-height:49px;box-shadow:0 7px 22px #a77bff28;font-weight:850}
+.go:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.go:disabled{opacity:.45}
+.modes{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.modes label{margin:0;padding:8px 11px;border:1px solid #403651;border-radius:999px;background:#ffffff06;color:#d9d1e5;font-size:12px}
+.modes label:has(input:checked){background:#b99aff20;border-color:#b99aff;color:#eadfff}
+.modes label:has(input[value=bus]:checked){background:#2e8f5530;border-color:#398f60;color:#b9f1ce}
+.modes label:has(input[value=trolleybus]:checked){background:#2b6fd630;border-color:#548ce0;color:#c4d9ff}
+.modes label:has(input[value=tram]:checked){background:#cf434330;border-color:#d96a6a;color:#ffcaca}
+#st:not(:empty){padding:11px 13px;border:1px solid #ffffff12;background:#ffffff08;border-radius:12px;color:#c9bdd9;line-height:1.5}
+#map{border:1px solid #ffffff22;border-radius:22px;overflow:hidden;box-shadow:0 18px 50px #0005}
+.res{gap:11px}
+.card{border-radius:17px;padding:17px;transition:transform .18s,border-color .18s,box-shadow .18s}
+.card:hover{transform:translateY(-2px);border-color:#9f80d4}
+.card[aria-pressed=true]{border:1px solid #bd9cff;box-shadow:0 0 0 2px #b99aff30,0 12px 30px #0004;background:linear-gradient(145deg,#28203a,#171321)}
+.t{font-size:29px;letter-spacing:-1px;color:#f8f3ff}
+.meta{color:#aaa0ba}
+.chip{border-radius:8px;padding:4px 9px;font-size:12px}
+.det{font-size:13px;line-height:1.55;gap:10px}
+.det li{border-left-color:#514364}
+.det li::before{background:#171321;border-color:#b99aff}
+.det li:last-child::before{background:#ff8dbd;border-color:#ff8dbd}
+.note{padding:14px 16px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff06;line-height:1.6;color:#a89eb7}
+.helper{background:#211a30;border:1px solid #423452;border-radius:14px;color:#eee7fa}
+.sg,.qk button,.sm{background:#171321;color:#eee7fa;border-color:#403651;border-radius:11px}
+.sg:hover,.qk button:hover,.sm:hover{border-color:#b99aff}
+.inst{font-size:13px}
+.leaflet-container{background:#171521}
+.leaflet-control-zoom a{background:#171321!important;color:#f5efff!important;border-color:#493d5d!important}
+.leaflet-control-attribution{background:#100e18d9!important;color:#c4b8d5!important}
+.leaflet-control-attribution a{color:#c6a9ff!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#191523;color:#f6f0ff}
+.leaflet-tooltip{background:#191523;color:#f6f0ff;border:1px solid #57476f;box-shadow:0 5px 18px #0007}
+.leaflet-tooltip:before{border-top-color:#57476f}
+#snow{opacity:.42}
+@media(max-width:899px){
+ .app{padding:12px;gap:12px}
+ .form{padding:17px;border-radius:19px}
+ #map{height:48vh!important;min-height:300px;border-radius:19px}
+}
+@media(max-width:520px){
+ h1{font-size:21px}
+ .row{align-items:stretch}
+ .row input{max-width:116px}
+ .go{font-size:14px;padding:0 10px}
+ .modes label{font-size:11px;padding:8px 9px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Кнопка смены направления */
+.swap-row{display:flex;justify-content:flex-end;margin:-3px 0}
+.swap-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;border:1px solid #b99aff77;background:linear-gradient(110deg,#b99aff20,#ff8bc515);color:#e4d7ff;font-size:12px;font-weight:750;transition:background .18s,transform .18s,border-color .18s}
+.swap-btn span{font-size:19px;line-height:12px;color:#d4bdff}
+.swap-btn:hover{background:#b99aff35;border-color:#c8adff;transform:translateY(-1px)}
+.swap-btn:active{transform:scale(.97)}
+.swap-btn:focus-visible{outline:2px solid #d5bdff;outline-offset:3px}
+
+
+/* Кэш маршрутов и кнопка обновления */
+#st{overflow-wrap:anywhere}
+#st:empty{display:none}
+#st+ .inst{width:100%;margin-top:8px;min-height:42px}
+#st+ .inst:disabled{opacity:.55;cursor:wait}
+
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main class="app">
+<section class="form">
+<h1>Маршруты по Ярославлю</h1>
+<button class="sbtn inst top" id="inst" type="button">Добавить на экран телефона</button>
+<div class="helper" id="ih" hidden></div>
+<div class="stack">
+<div><label for="from">Откуда</label><input type="text" id="from" autocomplete="off" placeholder="Улица, дом или остановка"></div>
+<div class="swap-row"><button type="button" id="swap" class="swap-btn" aria-label="Поменять местами точки отправления и назначения" title="Поменять местами Откуда и Куда"><span aria-hidden="true">⇅</span> Поменять местами</button></div>
+<div><label for="to">Куда</label><input type="text" id="to" autocomplete="off" placeholder="Улица, дом или остановка"></div>
+</div>
+<div class="srow"><input type="text" id="sq" placeholder="Найти улицу, например «Свободы»" aria-label="Поиск улицы"><button class="sbtn" id="sb" type="button">Найти</button></div>
+<div class="helper" id="hp" aria-live="polite"></div>
+<div class="helper" id="sp" hidden></div>
+<div class="modes" id="modes"><label><input type="checkbox" value="bus" checked> Автобус</label><label><input type="checkbox" value="trolleybus" checked> Троллейбус</label><label><input type="checkbox" value="tram" checked> Трамвай</label></div>
+<div class="row"><input type="time" id="time" aria-label="Время отправления"><button class="go" id="go" disabled>Найти маршрут</button></div>
+<div id="st" role="status">Загружаю маршруты и остановки из OpenStreetMap…</div>
+</section>
+<div id="map"></div>
+<section class="res" id="res"></section>
+<p class="note">Карта, улицы и дома: OpenStreetMap (© участники OpenStreetMap). Адреса ищутся через Nominatim, маршруты и остановки берутся из OSM через Overpass. Расписания в OSM нет, поэтому ожидание считается по условному интервалу (автобус 10, троллейбус 9, трамвай 12 минут), тариф условный (константа FARE). Линия на карте соединяет остановки по прямой.</p>
+</main>
+<script>
+(function(){
+ const b=document.getElementById('inst'),h=document.getElementById('ih');
+ if('serviceWorker' in navigator && location.protocol==='https:'){
+   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW:',e)));
+ }
+ if(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone){
+   if(b) b.hidden=true;
+ }
+ if(b) b.addEventListener('click',()=>{
+   if(!h) return;
+   h.hidden=false;
+   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+   h.innerHTML='<b>Как добавить на экран iPhone</b><p>' +
+     (ios
+       ? '1. Откройте эту страницу именно в Safari (не в Яндекс Браузере).<br>2. Нажмите «Поделиться» (квадрат со стрелкой вверх).<br>3. Прокрутите список действий и выберите «На экран Домой».<br>4. Включите «Открывать как веб-приложение», если такой переключатель отображается, и нажмите «Добавить».'
+       : 'Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран». Название пункта зависит от браузера.') +
+     '</p><p>Важно: сайт должен быть открыт по адресу HTTPS, а не как локальный HTML-файл.</p>';
+   h.scrollIntoView({block:'nearest'});
+ });
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const WALK=75,FARE=40,MAXW=250,IV={bus:10,trolleybus:9,tram:12};
+const M={bus:{n:'Автобус',s:'Авт',c:'#2e8f55',v:300},trolleybus:{n:'Троллейбус',s:'Тр',c:'#2b6fd6',v:285},tram:{n:'Трамвай',s:'Трам',c:'#cf4343',v:270}};
+const ON={bus:true,trolleybus:true,tram:true};
+const $=id=>document.getElementById(id);
+const map=L.map('map').setView([57.6261,39.8845],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const lay=L.layerGroup().addTo(map);
+const dist=(a,b)=>Math.hypot((a[1]-b[1])*59600,(a[0]-b[0])*111200);
+const wm=m=>m/WALK;
+let S=[],LN=[],NB=[];
+const EP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function ovp(q){let err='';for(const u of EP){const h=new URL(u).hostname;try{$('st').textContent='Загружаю данные транспорта… ('+h+')';const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.elements||!j.elements.length)throw new Error(j.remark||'пустой ответ');return j}catch(e){err+=h+': '+e.message+'. '}}throw new Error(err)}
+const TRANSIT_CACHE_KEY='routelab_yaroslavl_osm_transit_v1';
+async function load(force=false){
+ const q='[out:json][timeout:120];rel["type"="route"]["route"~"^(bus|trolleybus|tram)$"](57.52,39.70,57.75,40.05)->.r;.r out body;(node(r.r:"platform");node(r.r:"stop");node(r.r:"platform_entry_only");node(r.r:"platform_exit_only"););out body;';
+ let j=null,cacheDate=null;
+ if(!force){
+  try{
+   const saved=localStorage.getItem(TRANSIT_CACHE_KEY);
+   if(saved){const c=JSON.parse(saved);if(c&&c.data&&Array.isArray(c.data.elements)&&c.data.elements.length){j=c.data;cacheDate=c.savedAt||null}}
+  }catch(e){console.warn('Не удалось прочитать локальный кэш транспорта',e)}
+ }
+ if(j){
+  $('st').textContent='Загружаю сохранённые маршруты и остановки…';
+ }else{
+  j=await ovp(q);
+  try{localStorage.setItem(TRANSIT_CACHE_KEY,JSON.stringify({savedAt:new Date().toISOString(),data:j}));cacheDate=new Date().toISOString()}
+  catch(e){console.warn('Не удалось сохранить кэш транспорта',e)}
+ }
+ S=[];LN=[];NB=[];
+ const nodes=new Map(),idx=new Map();
+ j.elements.filter(e=>e.type==='node').forEach(e=>nodes.set(e.id,e));
+ j.elements.filter(e=>e.type==='relation').forEach(e=>{
+  const mm=e.members.filter(m=>m.type==='node'&&nodes.has(m.ref));
+  let st=mm.filter(m=>/^platform/.test(m.role));if(st.length<2)st=mm.filter(m=>/^stop/.test(m.role));
+  if(st.length<2)return;
+  const mode=e.tags.route,ids=st.map(m=>{if(!idx.has(m.ref)){const n=nodes.get(m.ref);idx.set(m.ref,S.length);S.push([n.lat,n.lon,(n.tags&&n.tags.name)||'Остановка'])}return idx.get(m.ref)});
+  const cum=[0];for(let i=1;i<ids.length;i++)cum.push(cum[i-1]+dist(S[ids[i-1]],S[ids[i]])/M[mode].v+0.4);
+  LN.push({key:mode+(e.tags.ref||e.id),ref:e.tags.ref||'?',m:mode,iv:IV[mode],st:ids,cum})});
+ const g=new Map(),k=s=>Math.floor(s[0]/.003)+','+Math.floor(s[1]/.006);
+ S.forEach((s,i)=>{const a=k(s);(g.get(a)||g.set(a,[]).get(a)).push(i)});
+ NB=S.map((s,i)=>{const r=[],c=[Math.floor(s[0]/.003),Math.floor(s[1]/.006)];
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)(g.get((c[0]+x)+','+(c[1]+y))||[]).forEach(u=>{if(u!==i){const d=dist(s,S[u]);if(d<=MAXW)r.push([u,d])}});return r})}
+const nearS=(p,R)=>{let r=S.map((s,i)=>({s:i,d:dist(p,s)})).filter(x=>x.d<=R).sort((a,b)=>a.d-b.d).slice(0,6);return r.length?r:S.map((s,i)=>({s:i,d:dist(p,s)})).sort((a,b)=>a.d-b.d).slice(0,3).filter(x=>x.d<2500)};
+function raptor(P,Q,ban){
+ const Dn=new Map(nearS(Q,1000).map(x=>[x.s,x.d]));let prev=new Map(),best=null;
+ nearS(P,1000).forEach(o=>prev.set(o.s,{t:wm(o.d),o:o.d}));
+ for(let k=1;k<=4;k++){
+  const cur=new Map(prev),ch=[];
+  for(const ln of LN){if(ban.has(ln.key)||!ON[ln.m])continue;let on=null;
+   for(let i=0;i<ln.st.length;i++){const s=ln.st[i];
+    if(on){const t=on.t0+ln.cum[i]-ln.cum[on.i],c=cur.get(s);if(!c||t<c.t-.01){const lb={t,p:on.lab,r:{ln,i:on.i,j:i}};cur.set(s,lb);ch.push(s)}}
+    const pl=prev.get(s);
+    if(pl){const t0=pl.t+ln.iv/2;if(!on||t0<on.t0+ln.cum[i]-ln.cum[on.i])on={i,t0,lab:pl}}}}
+  ch.slice().forEach(s=>{const c=cur.get(s);if(!c.r)return;for(const[u,d]of NB[s]){const t=c.t+wm(d),o=cur.get(u);if(!o||t<o.t-.01)cur.set(u,{t,p:c,w:d})}});
+  for(const[s,dd]of Dn){const c=cur.get(s);if(c&&!c.o){const t=c.t+wm(dd);if(!best||t<best.t-.01)best={t,lab:c,dd}}}
+  prev=cur}
+ return best}
+function segs(b,P){const a=[];let c=b.lab;while(c&&!c.o){a.push(c.r?{r:c.r}:{w:c.w});c=c.p}return{a:a.reverse(),w0:c?c.o:0}}
+function variants(P,Q){
+ // Исследуем альтернативы ветвлением: для каждого найденного пути
+ // повторяем поиск, по очереди исключая каждый использованный маршрут.
+ // Это даёт значительно больше вариантов, чем прежние три результата.
+ const out=[],queue=[new Set()],seenBans=new Set(),seenPaths=new Set();
+ const MAX_VARIANTS=250,MAX_SEARCH_STATES=1800;
+ let states=0;
+ while(queue.length&&out.length<MAX_VARIANTS&&states<MAX_SEARCH_STATES){
+  const ban=queue.shift(),banKey=[...ban].sort().join('|');
+  if(seenBans.has(banKey))continue;
+  seenBans.add(banKey);states++;
+  const b=raptor(P,Q,ban);if(!b)continue;
+  const s=segs(b),rides=s.a.filter(x=>x.r);if(!rides.length)continue;
+  const signature=rides.map(x=>x.r.ln.key+':'+x.r.i+'-'+x.r.j).join('>');
+  if(!seenPaths.has(signature)){
+   seenPaths.add(signature);
+   out.push({t:b.t,tr:rides.length-1,cost:rides.length*FARE,w0:s.w0,we:b.dd,a:s.a});
+  }
+  // Создаём отдельную ветку исключения для каждого участка пути.
+  for(const ride of rides){
+   const next=new Set(ban);next.add(ride.r.ln.key);
+   const key=[...next].sort().join('|');
+   if(!seenBans.has(key))queue.push(next);
+  }
+ }
+ return out.sort((a,b)=>Math.abs(a.t-b.t)<2?(a.tr-b.tr||a.t-b.t):a.t-b.t)
+}
+const pl=(n,a,b,c)=>{const m=n%10,h=n%100;return n+' '+(m==1&&h!=11?a:m>1&&m<5&&(h<10||h>20)?b:c)};
+const r10=m=>Math.round(m/10)*10;
+const hhmm=(t,add)=>{const[a,b]=t.split(':').map(Number),x=(a*60+b+Math.round(add))%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+let R=[],sel=0,ctx=null;
+function render(){
+ const box=$('res');if(!R.length){box.innerHTML='<div class="meta">Подходящих маршрутов не найдено. Попробуйте другие адреса или включите другой транспорт.</div>';return}
+ box.innerHTML='<div class="meta" style="margin:0 0 10px">Найдено вариантов: '+R.length+'. Показаны разные комбинации маршрутов и пересадок.</div>'+R.map((r,k)=>{
+  const rides=r.a.filter(x=>x.r),chips=rides.map(x=>'<span class="chip" style="background:'+M[x.r.ln.m].c+'">'+M[x.r.ln.m].s+' '+x.r.ln.ref+'</span>').join(' › ');
+  let rows='<li><b>Пешком '+r10(r.w0)+' м</b> до остановки «'+S[rides[0].r.ln.st[rides[0].r.i]][2]+'»</li>';
+  r.a.forEach(x=>{if(x.w)rows+='<li><b>Пересадка пешком '+r10(x.w)+' м</b></li>';else{const l=x.r.ln;rows+='<li><b>'+M[l.m].n+' '+l.ref+'</b>: «'+S[l.st[x.r.i]][2]+'» → «'+S[l.st[x.r.j]][2]+'»<small>'+pl(x.r.j-x.r.i,'остановка','остановки','остановок')+', в пути ~'+Math.round(l.cum[x.r.j]-l.cum[x.r.i])+' мин, ожидание ~'+Math.round(l.iv/2)+' мин</small></li>'}});
+  rows+='<li><b>Пешком '+r10(r.we)+' м</b> до адреса</li>';
+  return '<button class="card" data-k="'+k+'" aria-pressed="'+(k===sel)+'"><div class="top"><span class="t">'+Math.round(r.t)+' мин</span><span class="meta">прибытие '+hhmm($('time').value||'00:00',r.t)+'</span></div><div class="meta">'+(r.tr?pl(r.tr,'пересадка','пересадки','пересадок'):'без пересадок')+' · ≈'+r.cost+' ₽ (примерно)</div><div class="chips">'+chips+'</div>'+(k===sel?'<ul class="det">'+rows+'</ul>':'')+'</button>'}).join('');
+ box.querySelectorAll('.card').forEach(b=>b.onclick=()=>{sel=+b.dataset.k;render();draw()})}
+function draw(){
+ lay.clearLayers();const r=R[sel];if(!r)return;const pts=[ctx.p,ctx.q];
+ const first=r.a.find(x=>x.r);
+ L.polyline([ctx.p,S[first.r.ln.st[first.r.i]].slice(0,2)],{color:'#444',dashArray:'4 6',weight:3}).addTo(lay);
+ r.a.forEach(x=>{if(x.r){const l=x.r.ln,seq=l.st.slice(x.r.i,x.r.j+1).map(s=>S[s].slice(0,2));pts.push(...seq);
+   L.polyline(seq,{color:M[l.m].c,weight:6,opacity:.9}).addTo(lay);
+   seq.forEach((c,i)=>L.circleMarker(c,{radius:i&&i<seq.length-1?3:5,color:M[l.m].c,fillColor:'#fff',fillOpacity:1,weight:2}).addTo(lay).bindTooltip(S[l.st[x.r.i+i]][2]))}});
+ const last=[...r.a].reverse().find(x=>x.r);
+ L.polyline([S[last.r.ln.st[last.r.j]].slice(0,2),ctx.q],{color:'#444',dashArray:'4 6',weight:3}).addTo(lay);
+ [[ctx.p,'A'],[ctx.q,'Б']].forEach(m=>L.marker(m[0]).addTo(lay).bindTooltip(m[1],{permanent:true,direction:'top'}));
+ map.fitBounds(L.latLngBounds(pts).pad(.15))}
+const sug=new Map();let tm;
+async function geo(q){
+ if(sug.has(q))return sug.get(q);const st=stopExact(q);if(st)return st;
+ const u='https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=ru&bounded=1&viewbox=39.70,57.75,40.05,57.50&q='+encodeURIComponent('Ярославль, '+q);
+ const j=await (await fetch(u)).json();j.forEach(x=>sug.set(x.display_name,[+x.lat,+x.lon]));return j.length?[+j[0].lat,+j[0].lon]:null}
+let act='from',last=0;
+const gap=async()=>{const w=last+1050-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));last=Date.now()};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PLACES=['Ярославль-Главный','Красная площадь','Площадь Волкова','Богоявленская площадь','Привокзальная площадь'];
+const chips=()=>'<div class="qk">'+PLACES.map(p=>'<button type="button" data-q="'+p+'">'+p+'</button>').join('')+(act==='from'&&navigator.geolocation?'<button type="button" data-geo="1">Я здесь</button>':'')+'</div>';
+const hint=()=>'<b>Помощник</b><p>'+(act==='from'?'Откуда поедем? Введите улицу и дом, например «Свободы 46», или название остановки. Можно нажать на карту.':'Куда едем? Введите улицу и дом, название остановки или нажмите на карту.')+'</p>'+chips();
+const short=x=>{const a=x.address||{},st=a.road||a.pedestrian||a.square||x.name||'',t=[st,a.house_number].filter(Boolean).join(', ');return t||String(x.display_name||'Точка на карте').split(',').slice(0,2).join(',')};
+const area=x=>{const a=x.address||{};return a.suburb||a.city_district||a.neighbourhood||''};
+async function nom(v){await gap();const u='https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=ru&bounded=1&viewbox=39.70,57.75,40.05,57.50&q='+encodeURIComponent('Ярославль, '+v.replace(/\s+/g,' '));return await (await fetch(u)).json()}
+async function suggest(){const id=act,v=$(id).value.trim(),box=$('hp');
+ if(!v){box.innerHTML=hint();return}
+ if(v.length<3){box.innerHTML='<b>Помощник</b><p>Ещё пара букв, и я подскажу улицы.</p>';return}
+ box.innerHTML='<b>Помощник</b><p>Ищу…</p>';
+ try{const j=await nom(v);if(id!==act||v!==$(id).value.trim())return;
+  if(!j.length){box.innerHTML='<b>Помощник</b><p>Не нашёл «'+esc(v)+'». Попробуйте без «ул.» и сокращений, например «Республиканская 3». Или нажмите на карту.</p>'+chips();return}
+  box.innerHTML='<b>Помощник</b><p>'+(/\d/.test(v)?'Это то, что вы ищете?':'Выберите улицу и добавьте номер дома:')+'</p>'+j.map((x,i)=>'<button type="button" class="sg" data-i="'+i+'">'+esc(short(x))+(area(x)?'<small>'+esc(area(x))+'</small>':'')+'</button>').join('');
+  box.querySelectorAll('.sg').forEach(b=>b.onclick=()=>setPoint(id,+j[+b.dataset.i].lat,+j[+b.dataset.i].lon,short(j[+b.dataset.i])))}
+ catch(e){box.innerHTML='<b>Помощник</b><p>Подсказки временно недоступны. Введите адрес целиком и нажмите «Найти маршрут».</p>'}}
+function setPoint(id,la,lo,name){$(id).value=name;sug.set(name,[la,lo]);lay.clearLayers();[['from','A'],['to','Б']].forEach(([k,m])=>{const p=sug.get($(k).value);if(p)L.marker(p).addTo(lay).bindTooltip(m,{permanent:true,direction:'top'})});
+ $('hp').innerHTML='<b>Помощник</b><p>Отлично, точка «'+esc(name)+'» выбрана.'+(id==='from'?' Теперь укажите, куда едем.':' Можно искать маршрут.')+'</p>';
+ if(id==='from'){act='to';$('to').focus()}else $('go').focus()}
+async function atMap(la,lo){const id=act;let name='Точка на карте';try{await gap();const j=await (await fetch('https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ru&addressdetails=1&lat='+la+'&lon='+lo)).json();if(j&&(j.address||j.display_name))name=short(j)}catch(e){}setPoint(id,la,lo,name)}
+['from','to'].forEach(id=>{$(id).addEventListener('focus',()=>{act=id;suggest()});$(id).addEventListener('input',()=>{act=id;clearTimeout(tm);tm=setTimeout(suggest,750)})});
+$('hp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){$(act).value=b.dataset.q;suggest()}else if(b.dataset.geo)navigator.geolocation.getCurrentPosition(p=>{act='from';atMap(p.coords.latitude,p.coords.longitude);map.setView([p.coords.latitude,p.coords.longitude],15)},()=>{$('hp').innerHTML='<b>Помощник</b><p>Не удалось определить местоположение. Введите адрес вручную.</p>'})});
+map.on('click',e=>atMap(e.latlng.lat,e.latlng.lng));
+let SR=[];
+async function streets(){const v=$('sq').value.trim(),box=$('hp');
+ if(v.length<2){box.innerHTML='<b>Помощник</b><p>Введите название улицы, например «Свободы» или «Республиканская».</p>';return}
+ box.innerHTML='<b>Помощник</b><p>Ищу улицы…</p>';
+ try{await gap();
+  const u='https://nominatim.openstreetmap.org/search?format=json&limit=15&addressdetails=1&accept-language=ru&bounded=1&viewbox=39.70,57.75,40.05,57.50&polygon_geojson=1&featuretype=street&q='+encodeURIComponent(v+', Ярославль');
+  const seen=new Set();SR=(await (await fetch(u)).json()).filter(x=>{const k=(x.name||'')+'|'+area(x);if(!x.name||seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+  if(!SR.length){box.innerHTML='<b>Помощник</b><p>Улицу «'+esc(v)+'» не нашёл. Проверьте написание или введите часть названия.</p>';return}
+  box.innerHTML='<b>Помощник</b><p>Нашёл улицы. Нажмите на название, чтобы показать на карте, или сразу задайте начало и конец:</p>'+SR.map((x,i)=>'<div class="sr"><button type="button" class="sg" data-s="'+i+'">'+esc(x.name)+(area(x)?'<small>'+esc(area(x))+'</small>':'')+'</button><button type="button" class="sm" data-f="'+i+'">Откуда</button><button type="button" class="sm" data-t="'+i+'">Куда</button></div>').join('')}
+ catch(e){box.innerHTML='<b>Помощник</b><p>Поиск улиц временно недоступен. Проверьте интернет и повторите.</p>'}}
+$('sb').onclick=streets;
+$('sq').addEventListener('keydown',e=>{if(e.key==='Enter')streets()});
+$('hp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.s!==undefined){const x=SR[+D.s];lay.clearLayers();const g=L.geoJSON(x.geojson,{style:{color:'#d6452b',weight:6,opacity:.9}}).addTo(lay);try{map.fitBounds(g.getBounds().pad(.2))}catch(_){map.setView([+x.lat,+x.lon],16)}}
+ else if(D.f!==undefined||D.t!==undefined){const x=SR[+(D.f!==undefined?D.f:D.t)],id=D.f!==undefined?'from':'to';setPoint(id,+x.lat,+x.lon,x.name);$('hp').innerHTML+='<p>Добавьте номер дома в поле, чтобы точка была точнее.</p>'}});
+const nz=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/[«»"'.,()]/g,' ').replace(/\s+/g,' ').trim();
+let SI=[];
+function buildSI(){if(SI.length||!S.length)return;const m=new Map();
+ LN.forEach(l=>l.st.forEach(i=>{const s=S[i];if(!s[2]||s[2]==='Остановка')return;const k=s[2]+'|'+Math.round(s[0]/.005)+','+Math.round(s[1]/.008);let o=m.get(k);if(!o){o={n:s[2],z:nz(s[2]),la:s[0],lo:s[1],r:new Set()};m.set(k,o)}o.r.add(M[l.m].s+' '+l.ref)}));
+ SI=[...m.values()]}
+function stopsFind(v){buildSI();const z=nz(v),t=z.split(' ').filter(Boolean);if(!t.length)return[];
+ return SI.filter(o=>t.every(x=>o.z.includes(x))).sort((a,b)=>(b.z.startsWith(z)-a.z.startsWith(z))||a.n.length-b.n.length).slice(0,6)}
+function stopExact(q){buildSI();const z=nz(q);if(!z||/\d/.test(z))return null;const o=SI.find(o=>o.z===z);return o?[o.la,o.lo]:null}
+function stopsSuggest(){const box=$('sp'),v=$(act).value.trim();
+ if(v.length<2){box.hidden=true;box.innerHTML='';return}
+ if(!S.length){box.hidden=false;box.innerHTML='<b>Остановки</b><p>Данные об остановках ещё загружаются.</p>';return}
+ const r=stopsFind(v);if(!r.length){box.hidden=true;box.innerHTML='';return}
+ box.hidden=false;box.innerHTML='<b>Остановки</b>'+r.map((o,i)=>'<button type="button" class="sg" data-p="'+i+'">'+esc(o.n)+'<small>'+esc([...o.r].slice(0,6).join(', '))+'</small></button>').join('');
+ box.querySelectorAll('.sg').forEach(b=>b.onclick=()=>{const o=r[+b.dataset.p];setPoint(act,o.la,o.lo,o.n+' (остановка)');box.hidden=true})}
+['from','to'].forEach(id=>{$(id).addEventListener('input',stopsSuggest);$(id).addEventListener('focus',stopsSuggest)});
+$('hp').innerHTML=hint();
+(function(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('snow'),x=c.getContext('2d'),F=[],N=innerWidth<700?70:130;let w,h;
+ const rs=()=>{const d=devicePixelRatio||1;w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0)};rs();addEventListener('resize',rs);
+ for(let i=0;i<N;i++)F.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*2.6,v:.5+Math.random()*1.1,p:Math.random()*6.28,s:.4+Math.random()*.8});
+ (function f(){x.clearRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.92)';x.shadowColor='rgba(40,70,95,.55)';x.shadowBlur=3;
+  for(const a of F){a.y+=a.v;a.p+=.012;a.x+=Math.sin(a.p)*a.s;if(a.y>h+5){a.y=-5;a.x=Math.random()*w}x.beginPath();x.arc(a.x,a.y,a.r,0,6.283);x.fill()}
+  requestAnimationFrame(f)})()})();
+async function run(){
+ $('st').textContent='Ищу маршрут…';
+ try{const p=await geo($('from').value);await new Promise(r=>setTimeout(r,1100));const q=await geo($('to').value);
+  if(!p||!q){$('st').textContent='Адрес не найден. Уточните улицу и номер дома.';return}
+  ctx={p,q};R=variants(p,q);sel=0;$('st').textContent=R.length?'':'Маршрутов не найдено.';render();draw()}
+ catch(e){$('st').textContent='Ошибка поиска адреса. Проверьте интернет и повторите.'}}
+
+// Переставить местами точки отправления и назначения.
+$('swap').addEventListener('click',()=>{
+ const from=$('from'),to=$('to');
+ const value=from.value;
+ from.value=to.value;
+ to.value=value;
+ if(from.value.trim() && to.value.trim()) run();
+ else {
+  $('st').textContent='Точки отправления и назначения поменяны местами.';
+  from.focus();
+ }
+});
+
+$('go').onclick=run;
+$('modes').onchange=e=>{ON[e.target.value]=e.target.checked;if(ctx)run()};
+const n=new Date();$('time').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+function transitLoadedMessage(fromCache){
+ const stamp=(()=>{try{const c=JSON.parse(localStorage.getItem(TRANSIT_CACHE_KEY)||'null');return c&&c.savedAt?new Date(c.savedAt).toLocaleString('ru-RU'):''}catch(e){return ''}})();
+ $('st').textContent='Загружено: '+LN.length+' маршрутов, '+S.length+' остановок. '+(fromCache?'Используется сохранённая копия'+(stamp?' от '+stamp:'')+'.':'Данные получены из OpenStreetMap и сохранены на этом устройстве.') ;
+ $('go').disabled=false;
+}
+const refreshTransit=document.createElement('button');
+refreshTransit.type='button';refreshTransit.className='sbtn inst';refreshTransit.textContent='Обновить маршруты и остановки';
+refreshTransit.addEventListener('click',async()=>{
+ refreshTransit.disabled=true;refreshTransit.textContent='Обновляю данные…';$('go').disabled=true;
+ try{await load(true);transitLoadedMessage(false)}
+ catch(e){console.error(e);$('st').textContent='Не удалось обновить данные. Продолжаю использовать сохранённую копию, если она есть. '+e.message}
+ finally{refreshTransit.disabled=false;refreshTransit.textContent='Обновить маршруты и остановки';$('go').disabled=!LN.length}
+});
+$('st').insertAdjacentElement('afterend',refreshTransit);
+load().then(()=>{
+ const cached=!!localStorage.getItem(TRANSIT_CACHE_KEY);
+ transitLoadedMessage(cached);
+}).catch(async e=>{
+ console.error(e);
+ $('st').textContent='Не удалось загрузить данные транспорта. Проверьте интернет и нажмите «Обновить маршруты и остановки». '+e.message;
+ $('go').disabled=true;
+});
+</script>
+</body>
+</html>
