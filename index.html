@@ -6,16 +6,10 @@
 <meta name="claude:search" content="Планировщик маршрутов общественного транспорта по Ярославлю на карте OpenStreetMap: адреса «Откуда» и «Куда», поиск улиц, помощник для ввода, расширенный поиск вариантов на автобусе, троллейбусе и трамвае. Светлый интерфейс, падающий снег.">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0a12">
+<meta name="theme-color" content="#080711">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Маршруты">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Маршруты">
-
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#f3f5f4;--card:#fff;--tx:#17212b;--mut:#5b6773;--bd:#d9dfe3;--ac:#0f6b5c;--acx:#fff;--sel:#e3f1ee}
@@ -205,6 +199,283 @@ input::placeholder{color:#82788f}
 #st+ .inst{width:100%;margin-top:8px;min-height:42px}
 #st+ .inst:disabled{opacity:.55;cursor:wait}
 
+
+/* METRO UI UPGRADE */
+:root{--metro-bg:#0d141b;--metro-panel:rgba(24,36,47,.82);--metro-panel2:rgba(31,47,60,.78);--metro-text:#edf5fa;--metro-muted:#9eb0bd;--metro-line:rgba(174,205,224,.18);--metro-accent:#5bd6c2;--metro-accent2:#66a9ff;--metro-shadow:0 18px 48px rgba(0,0,0,.28)}
+body{background:radial-gradient(ellipse at 10% 0%,rgba(55,145,164,.16),transparent 34%),radial-gradient(ellipse at 100% 15%,rgba(71,117,185,.13),transparent 32%),var(--metro-bg);color:var(--metro-text);padding-bottom:calc(82px + env(safe-area-inset-bottom,0px));transition:background .25s,color .25s}
+:root{color-scheme:dark}
+.app{max-width:1500px;gap:17px;padding:18px}
+.form,.card,.note{background:var(--metro-panel)!important;border:1px solid var(--metro-line)!important;box-shadow:var(--metro-shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.form{border-radius:24px;padding:22px}
+h1{font-size:clamp(22px,3vw,28px);letter-spacing:-.7px;font-weight:850;margin-bottom:20px}
+h1:before{content:"";display:inline-block;width:10px;height:30px;border-radius:8px;background:linear-gradient(180deg,var(--metro-accent),var(--metro-accent2));vertical-align:-6px;margin-right:12px;box-shadow:0 0 18px #5bd6c255}
+label{color:var(--metro-muted);font-weight:650}
+input[type=text],input[type=time]{background:rgba(8,16,23,.66)!important;color:var(--metro-text)!important;border:1px solid var(--metro-line)!important;border-radius:15px!important;min-height:50px;padding:13px 15px!important}
+input:focus{outline:2px solid var(--metro-accent)!important;outline-offset:1px}
+.sbtn,.swap-btn{border-radius:14px!important;border:1px solid rgba(91,214,194,.5)!important;background:rgba(91,214,194,.09)!important;color:#a8f4e8!important;min-height:46px}
+.go{border-radius:15px!important;background:linear-gradient(110deg,#48c9b5,#6aaeff)!important;color:#071b22!important;box-shadow:0 9px 24px rgba(70,190,190,.2);font-weight:850;transition:transform .18s,filter .18s}
+.go:active,.sbtn:active,.swap-btn:active{transform:scale(.98)}
+.modes label{border:1px solid var(--metro-line);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,.035)}
+#st:not(:empty){border:1px solid var(--metro-line);border-radius:13px;padding:11px 13px;background:rgba(255,255,255,.045);color:var(--metro-muted)}
+#map{border:1px solid var(--metro-line);border-radius:24px;overflow:hidden;box-shadow:var(--metro-shadow);isolation:isolate}
+.card{position:relative;border-radius:19px!important;padding:18px 54px 18px 18px!important;transition:transform .2s,border-color .2s,background .2s;animation:metroIn .28s both}
+.card:hover{transform:translateY(-2px);border-color:rgba(91,214,194,.55)!important}
+.card[aria-pressed=true]{border:1px solid var(--metro-accent)!important;box-shadow:0 0 0 2px rgba(91,214,194,.14),var(--metro-shadow)!important;background:linear-gradient(135deg,rgba(49,105,111,.42),rgba(24,36,47,.88))!important}
+.t{font-size:30px;color:#f5fbff;letter-spacing:-1px}
+.meta{color:var(--metro-muted)}
+.det{border-top:1px solid var(--metro-line);padding-top:13px;margin-top:14px}
+.det li{border-left-color:rgba(91,214,194,.38)!important}
+.det li::before{border-color:var(--metro-accent)!important}
+.chip{border-radius:999px;padding:5px 10px;font-size:12px;box-shadow:0 3px 12px #0002}
+.helper{background:var(--metro-panel2)!important;border:1px solid var(--metro-line)!important;border-radius:16px!important;backdrop-filter:blur(14px)}
+.sg,.qk button,.sm{border-radius:12px!important;background:rgba(7,15,22,.55)!important;border-color:var(--metro-line)!important;color:var(--metro-text)!important}
+.note{border-radius:16px;padding:14px 16px}
+#snow{opacity:.4;pointer-events:none}
+.fav-mark{position:absolute;right:13px;top:13px;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid var(--metro-line);color:#ffd76b;font-size:21px;cursor:pointer;z-index:3;line-height:1}
+.fav-mark.active{background:rgba(255,215,107,.15);border-color:#ffd76b}
+.map-tools{position:absolute;z-index:700;right:12px;top:12px;display:grid;gap:8px}
+.map-tool{width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(12,22,30,.82);color:#effaff;font-size:20px;box-shadow:0 6px 20px #0004;backdrop-filter:blur(12px);cursor:pointer}
+.map-tool:active{transform:scale(.94)}
+.map-legend{position:absolute;z-index:650;left:12px;bottom:12px;padding:8px 11px;border:1px solid rgba(255,255,255,.2);border-radius:13px;background:rgba(12,22,30,.78);color:#eaf5fa;font-size:11px;backdrop-filter:blur(12px)}
+.bottom-nav{position:fixed;z-index:2500;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:7px;border-radius:22px;border:1px solid rgba(180,215,230,.2);background:rgba(12,22,30,.88);box-shadow:0 14px 40px #0007;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.nav-item{border:0;background:transparent;color:#aebfca;border-radius:15px;padding:8px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10px/1.1 system-ui;cursor:pointer;min-width:0}
+.nav-item .nav-ico{font-size:19px;line-height:1.1}.nav-item.active{background:rgba(91,214,194,.15);color:#9df2e4}.nav-item:active{transform:scale(.96)}
+.metro-modal{position:fixed;inset:0;z-index:3000;background:rgba(2,8,13,.64);display:none;align-items:flex-end;justify-content:center;padding:12px;backdrop-filter:blur(5px)}
+.metro-modal.open{display:flex;animation:fadeIn .18s both}.metro-sheet{width:min(620px,100%);max-height:78vh;overflow:auto;background:rgba(20,33,44,.97);border:1px solid rgba(180,215,230,.22);border-radius:24px;padding:19px;box-shadow:0 25px 70px #0008;animation:sheetUp .22s both;color:#eff7fb}.metro-sheet h2{margin:0 0 14px;font-size:21px}.sheet-close{float:right;border:0;border-radius:10px;background:#ffffff12;color:white;padding:7px 11px;font-size:18px}.saved-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}.saved-main{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.saved-main strong{display:block}.saved-main small{display:block;color:#aebfca;margin-top:3px}.saved-delete{border:1px solid #ffffff22;background:#ffffff0b;color:#eaf4f8;border-radius:10px;padding:7px 10px}
+body[data-theme="light"]{--metro-bg:#eaf1f4;--metro-panel:rgba(255,255,255,.84);--metro-panel2:rgba(255,255,255,.88);--metro-text:#172b38;--metro-muted:#607582;--metro-line:rgba(36,75,94,.16);--metro-shadow:0 14px 40px rgba(29,66,84,.12);background:radial-gradient(ellipse at 10% 0%,#bcebe455,transparent 38%),#eaf1f4;color:var(--metro-text)}
+body[data-theme="light"] .form,body[data-theme="light"] .card,body[data-theme="light"] .note{background:var(--metro-panel)!important}
+body[data-theme="light"] input[type=text],body[data-theme="light"] input[type=time]{background:#f5fafc!important;color:#172b38!important}
+body[data-theme="light"] .t{color:#163243}body[data-theme="light"] .map-tool,body[data-theme="light"] .map-legend{background:rgba(255,255,255,.9);color:#17313f;border-color:#c4d5dd}
+body[data-theme="light"] .bottom-nav{background:rgba(248,252,254,.92);border-color:#c8d8df}body[data-theme="light"] .nav-item{color:#58717f}body[data-theme="light"] .nav-item.active{color:#087d70;background:#d8f3ee}
+body[data-theme="light"] .metro-sheet{background:rgba(248,252,254,.98);color:#17313f}body[data-theme="light"] .saved-main small{color:#607582}body[data-theme="light"] .sheet-close,body[data-theme="light"] .saved-delete{color:#17313f;background:#e8f0f3;border-color:#cfdee4}
+@keyframes metroIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes sheetUp{from{transform:translateY(25px);opacity:.7}to{transform:translateY(0);opacity:1}}
+@media(min-width:900px){body{padding-bottom:95px}.app{grid-template-columns:430px minmax(0,1fr)}#map{min-height:600px!important}.bottom-nav{bottom:16px}}
+@media(max-width:520px){.app{padding:10px;gap:12px}.form{padding:16px;border-radius:20px}.card{padding:16px 48px 16px 15px!important}.t{font-size:27px}.bottom-nav{width:calc(100% - 18px);bottom:calc(7px + env(safe-area-inset-bottom,0px))}.nav-item{font-size:9px}.map-tool{width:38px;height:38px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* NEON GLASS — обновлённая визуальная тема */
+:root{
+ --metro-bg:#080711;
+ --metro-panel:rgba(20,15,34,.84);
+ --metro-panel2:rgba(25,18,42,.91);
+ --metro-text:#f8f2ff;
+ --metro-muted:#b2a5c8;
+ --metro-line:rgba(190,145,255,.24);
+ --metro-shadow:0 16px 48px rgba(0,0,0,.42),0 0 24px rgba(166,112,255,.09);
+ --neon-violet:#b78cff;
+ --neon-pink:#ff82c8;
+ --neon-cyan:#63e8df;
+ color-scheme:dark;
+}
+body{
+ color:var(--metro-text)!important;
+ background:
+  radial-gradient(ellipse at 82% 4%,rgba(159,75,255,.23),transparent 32%),
+  radial-gradient(ellipse at 4% 48%,rgba(55,210,220,.11),transparent 34%),
+  radial-gradient(ellipse at 70% 100%,rgba(255,91,183,.10),transparent 38%),
+  #080711!important;
+}
+.form,.card,.note{
+ background:linear-gradient(145deg,rgba(31,22,49,.92),rgba(14,12,25,.90))!important;
+ border:1px solid rgba(190,145,255,.24)!important;
+ box-shadow:var(--metro-shadow)!important;
+ backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.form{border-radius:24px!important}
+h1:before{background:linear-gradient(135deg,#a879ff,#ff82c8)!important;color:#fff!important;box-shadow:0 0 24px #a879ff55}
+label,.meta,.note{color:var(--metro-muted)!important}
+input[type=text],input[type=time]{
+ background:rgba(8,7,17,.82)!important;color:#fff!important;
+ border:1px solid rgba(183,140,255,.34)!important;
+ box-shadow:inset 0 1px 0 #ffffff08;
+}
+input[type=text]:focus,input[type=time]:focus{
+ outline:2px solid var(--neon-violet)!important;
+ box-shadow:0 0 0 5px rgba(183,140,255,.15),0 0 22px rgba(183,140,255,.13)!important;
+}
+.go{
+ background:linear-gradient(105deg,#9c70ff,#d77ce8 55%,#ff83bd)!important;
+ color:#170d25!important;border:0!important;
+ box-shadow:0 7px 25px rgba(174,112,255,.34),0 0 18px rgba(255,130,200,.12)!important;
+}
+.sbtn,.swap-btn,.sm,.qk button,.sg{
+ border-color:rgba(183,140,255,.42)!important;
+ background:rgba(151,103,220,.12)!important;color:#e9dcff!important;
+}
+.sbtn:hover,.swap-btn:hover,.sm:hover,.qk button:hover,.sg:hover{
+ border-color:#d6b8ff!important;box-shadow:0 0 18px rgba(183,140,255,.18);
+}
+.modes label{border-color:rgba(183,140,255,.26)!important;background:#ffffff08!important;color:#e7dcf6!important}
+.modes label:has(input:checked){background:rgba(183,140,255,.2)!important;border-color:#c49bff!important;color:#f5eaff!important;box-shadow:0 0 14px rgba(183,140,255,.12)}
+.card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important}
+.card:hover{transform:translateY(-3px)!important;border-color:rgba(196,155,255,.75)!important;box-shadow:0 16px 38px #0007,0 0 22px #a879ff20!important}
+.card[aria-pressed=true]{border:1px solid #c39aff!important;box-shadow:0 0 0 1px #c39aff66,0 14px 36px #0007,0 0 26px #a879ff25!important}
+.t{color:#fff!important;text-shadow:0 0 18px rgba(183,140,255,.2)}
+.chip{box-shadow:0 2px 12px #0004}
+.bottom-nav{
+ background:rgba(13,10,24,.91)!important;
+ border:1px solid rgba(183,140,255,.32)!important;
+ box-shadow:0 14px 44px #0009,0 0 28px rgba(154,105,255,.15)!important;
+ backdrop-filter:blur(24px) saturate(150%)!important;
+}
+.nav-item{color:#b6a8cc!important}
+.nav-item.active{
+ background:linear-gradient(120deg,rgba(167,123,255,.25),rgba(255,130,200,.14))!important;
+ color:#eadbff!important;box-shadow:inset 0 0 0 1px rgba(196,155,255,.24),0 0 16px rgba(167,123,255,.13);
+}
+.metro-sheet{
+ background:linear-gradient(145deg,rgba(29,20,47,.98),rgba(12,10,22,.98))!important;
+ border-color:rgba(190,145,255,.3)!important;
+ box-shadow:0 25px 80px #000b,0 0 35px #a879ff19!important;
+}
+.map-tool,.map-legend{
+ background:rgba(16,11,29,.86)!important;
+ border:1px solid rgba(190,145,255,.34)!important;
+ box-shadow:0 7px 22px #0007,0 0 16px #a879ff17!important;
+}
+.helper{background:rgba(37,25,57,.9)!important;border:1px solid rgba(183,140,255,.28)!important;color:#eee4ff!important}
+#map{border-color:rgba(183,140,255,.28)!important;box-shadow:0 18px 55px #0008,0 0 25px #a879ff15!important}
+.leaflet-control-zoom a{background:#171124!important;color:#e9dcff!important;border-color:#594574!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#191326!important;color:#f7efff!important}
+body[data-theme="light"]{
+ --metro-bg:#f0eafa;--metro-panel:rgba(255,255,255,.86);--metro-panel2:rgba(255,255,255,.94);
+ --metro-text:#241638;--metro-muted:#685879;--metro-line:rgba(126,79,174,.18);
+ background:radial-gradient(ellipse at 85% 0%,#e6cfff 0%,transparent 35%),radial-gradient(ellipse at 0% 60%,#c9f4f1 0%,transparent 34%),#f0eafa!important;
+ color:#241638!important;
+}
+body[data-theme="light"] .form,body[data-theme="light"] .card,body[data-theme="light"] .note{
+ background:rgba(255,255,255,.83)!important;border-color:rgba(126,79,174,.2)!important;box-shadow:0 12px 35px rgba(73,45,104,.10)!important;
+}
+body[data-theme="light"] .t{color:#28183d!important;text-shadow:none}
+body[data-theme="light"] .bottom-nav{background:rgba(255,255,255,.9)!important;border-color:#d9c8eb!important}
+body[data-theme="light"] .nav-item{color:#685879!important}
+body[data-theme="light"] .nav-item.active{color:#7042a7!important;background:#eee1ff!important}
+body[data-theme="light"] .metro-sheet{background:rgba(255,255,255,.97)!important;color:#28183d!important}
+@keyframes neonAppear{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.form,.card,.note{animation:neonAppear .42s both}
+@media(prefers-reduced-motion:reduce){.form,.card,.note{animation:none}}
+
+
+/* SCREENSHOT-MATCH: mobile-first violet neon route form */
+body{
+  background:
+    radial-gradient(ellipse at 70% 0%,rgba(116,58,170,.15),transparent 40%),
+    linear-gradient(145deg,#100d19 0%,#171321 52%,#100e19 100%)!important;
+  padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;
+}
+.app{
+  width:calc(100% - 24px);max-width:1180px!important;
+  padding:0!important;margin:12px auto 18px!important;
+  gap:14px!important;
+}
+.form{
+  padding:18px!important;border-radius:22px!important;
+  background:linear-gradient(145deg,rgba(28,22,41,.96),rgba(18,15,28,.97))!important;
+  border:1px solid rgba(201,181,228,.18)!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.32)!important;
+}
+h1{
+  display:flex;align-items:center;gap:12px;
+  min-height:40px;margin:0 0 18px!important;
+  font-size:clamp(20px,4.7vw,28px)!important;
+  line-height:1.12;letter-spacing:-.8px!important;
+  font-weight:850!important;white-space:nowrap;
+}
+h1:before{
+  content:"✦"!important;display:grid!important;place-items:center;
+  flex:0 0 40px;width:40px;height:40px;border-radius:15px;
+  margin:0!important;vertical-align:initial!important;
+  color:#e7d2ff!important;font-size:23px;
+  background:rgba(153,111,205,.18)!important;box-shadow:none!important;
+}
+.stack{gap:10px!important}
+label{font-size:13px!important;color:#b9aec9!important;margin:0 0 5px!important}
+input[type=text],input[type=time]{
+  min-height:51px!important;padding:13px 15px!important;
+  border-radius:14px!important;font-size:16px!important;
+  background:rgba(13,11,20,.94)!important;
+  border:1px solid rgba(190,157,222,.30)!important;color:#f8f2ff!important;
+}
+#from,#to{padding-left:15px!important;background-image:none!important}
+.swap-row{margin: -2px 0 0!important}
+.swap-btn{
+  min-height:34px!important;padding:6px 13px!important;
+  border-radius:999px!important;font-size:12px!important;
+  background:rgba(157,111,205,.13)!important;
+  border:1px solid rgba(187,143,239,.58)!important;color:#e5d4ff!important;
+}
+.swap-btn span{font-size:21px!important}
+.srow{gap:8px!important;margin-top:12px!important}
+.srow input{min-width:0;flex:1}
+.sbtn{min-width:90px!important;padding:0 18px!important;min-height:51px!important;
+  border-radius:14px!important;border:1px solid #ae83e5!important;
+  color:#e7d5ff!important;background:rgba(143,99,194,.13)!important}
+.helper{
+  margin-top:12px!important;padding:13px 14px!important;
+  border-radius:15px!important;background:rgba(39,29,54,.88)!important;
+  border:1px solid rgba(187,145,225,.26)!important;
+  color:#eee6f8!important;font-size:14px!important;line-height:1.42!important;
+}
+.helper b{font-size:13px!important;margin-bottom:5px!important}
+.helper p{margin:0 0 8px!important}
+.qk{gap:6px!important;margin-top:7px!important}
+.qk button{
+  padding:7px 11px!important;border-radius:12px!important;
+  font-size:13px!important;min-height:32px;
+  background:rgba(17,14,26,.76)!important;
+  border:1px solid rgba(190,157,222,.25)!important;color:#eee6f8!important;
+}
+.modes{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-top:16px!important}
+.modes label{
+  display:inline-flex!important;align-items:center;gap:7px!important;
+  padding:8px 11px!important;margin:0!important;
+  border-radius:999px!important;font-size:12px!important;font-weight:700!important;
+  background:rgba(255,255,255,.035)!important;
+}
+.modes label:has(input[value=bus]:checked){background:rgba(35,145,91,.16)!important;border-color:#26985f!important;color:#b6f0cd!important}
+.modes label:has(input[value=trolleybus]:checked){background:rgba(55,117,220,.17)!important;border-color:#4e91f1!important;color:#c8dcff!important}
+.modes label:has(input[value=tram]:checked){background:rgba(220,70,80,.15)!important;border-color:#e35d68!important;color:#ffc6cb!important}
+.modes input{accent-color:#078ff0}
+.row{display:grid!important;grid-template-columns:minmax(105px,.78fr) minmax(0,1.08fr)!important;gap:8px!important;margin-top:12px!important}
+.row input{max-width:none!important;width:100%!important;text-align:center}
+.go{
+  min-height:56px!important;border-radius:14px!important;
+  font-size:15px!important;font-weight:850!important;
+  background:linear-gradient(105deg,#a77bed,#d18bd9)!important;
+  color:#1b1028!important;box-shadow:0 7px 22px rgba(174,112,255,.20)!important;
+}
+.go:disabled{opacity:1!important;filter:saturate(.9)}
+#st:not(:empty){
+  margin-top:10px!important;padding:12px 13px!important;
+  border-radius:14px!important;font-size:14px!important;line-height:1.5!important;
+  color:#c8bad8!important;background:rgba(255,255,255,.035)!important;
+  border:1px solid rgba(190,157,222,.13)!important;
+}
+#st + .inst{
+  min-height:42px!important;margin-top:8px!important;border-radius:13px!important;
+  color:#ddcaff!important;background:rgba(154,111,206,.10)!important;
+  border:1px solid #a87ad9!important;font-weight:750!important;
+}
+#map{border-radius:20px!important;min-height:340px}
+.res{gap:10px!important}
+.bottom-nav{z-index:2500}
+@media(min-width:700px){
+ .app{grid-template-columns:minmax(360px,480px) minmax(0,1fr)!important;grid-template-areas:"form map" "res map" "note map"!important;align-items:start}
+ #map{position:sticky!important;top:14px;height:calc(100vh - 28px)!important;min-height:560px!important}
+}
+@media(max-width:520px){
+ .app{width:calc(100% - 24px)!important;padding:0!important;margin:12px auto 16px!important;gap:12px!important}
+ .form{padding:17px!important;border-radius:22px!important}
+ h1{font-size:clamp(19px,5vw,23px)!important;gap:10px!important}
+ h1:before{flex-basis:39px;width:39px;height:39px}
+ .sbtn{min-width:88px!important;padding:0 14px!important}
+ .qk button{font-size:12px!important}
+ .modes label{padding:8px 10px!important}
+ .row{grid-template-columns:minmax(100px,.78fr) minmax(0,1.08fr)!important}
+ .go{font-size:14px!important}
+}
+
 </style>
 </head>
 <body>
@@ -220,36 +491,53 @@ input::placeholder{color:#82788f}
 <div><label for="to">Куда</label><input type="text" id="to" autocomplete="off" placeholder="Улица, дом или остановка"></div>
 </div>
 <div class="srow"><input type="text" id="sq" placeholder="Найти улицу, например «Свободы»" aria-label="Поиск улицы"><button class="sbtn" id="sb" type="button">Найти</button></div>
-<div class="helper" id="hp" aria-live="polite"></div>
+<div class="helper" id="hp" aria-live="polite">
+<b>Помощник</b>
+<p>Откуда поедем? Введите улицу и дом, например «Свободы 46», или название остановки. Можно нажать на карту.</p>
+<div class="qk">
+<button type="button" data-q="Ярославль-Главный">Ярославль-Главный</button>
+<button type="button" data-q="Красная площадь">Красная площадь</button>
+<button type="button" data-q="Площадь Волкова">Площадь Волкова</button>
+<button type="button" data-q="Богоявленская площадь">Богоявленская площадь</button>
+<button type="button" data-q="Привокзальная площадь">Привокзальная площадь</button>
+<button type="button" data-geo="1">Я здесь</button>
+</div>
+</div>
 <div class="helper" id="sp" hidden></div>
 <div class="modes" id="modes"><label><input type="checkbox" value="bus" checked> Автобус</label><label><input type="checkbox" value="trolleybus" checked> Троллейбус</label><label><input type="checkbox" value="tram" checked> Трамвай</label></div>
-<div class="row"><input type="time" id="time" aria-label="Время отправления"><button class="go" id="go" disabled>Найти маршрут</button></div>
+<div class="row"><input type="time" id="time" value="00:00" aria-label="Время отправления"><button class="go" id="go" disabled>Найти маршрут</button></div>
 <div id="st" role="status">Загружаю маршруты и остановки из OpenStreetMap…</div>
 </section>
 <div id="map"></div>
 <section class="res" id="res"></section>
 <p class="note">Карта, улицы и дома: OpenStreetMap (© участники OpenStreetMap). Адреса ищутся через Nominatim, маршруты и остановки берутся из OSM через Overpass. Расписания в OSM нет, поэтому ожидание считается по условному интервалу (автобус 10, троллейбус 9, трамвай 12 минут), тариф условный (константа FARE). Линия на карте соединяет остановки по прямой.</p>
 </main>
+
+<nav class="bottom-nav" id="metroNav" aria-label="Основная навигация">
+ <button class="nav-item active" data-nav="route"><span class="nav-ico">⌕</span><span>Маршрут</span></button>
+ <button class="nav-item" data-nav="map"><span class="nav-ico">⌖</span><span>Карта</span></button>
+ <button class="nav-item" data-nav="favorites"><span class="nav-ico">☆</span><span>Избранное</span></button>
+ <button class="nav-item" data-nav="history"><span class="nav-ico">◷</span><span>История</span></button>
+ <button class="nav-item" data-nav="theme"><span class="nav-ico" id="themeIcon">☼</span><span>Тема</span></button>
+</nav>
+<div class="metro-modal" id="metroModal" aria-hidden="true"><section class="metro-sheet"><button class="sheet-close" id="sheetClose" aria-label="Закрыть">✕</button><h2 id="sheetTitle">Избранное</h2><div id="sheetContent"></div></section></div>
+
 <script>
 (function(){
- const b=document.getElementById('inst'),h=document.getElementById('ih');
- if('serviceWorker' in navigator && location.protocol==='https:'){
-   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW:',e)));
- }
- if(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone){
-   if(b) b.hidden=true;
- }
- if(b) b.addEventListener('click',()=>{
-   if(!h) return;
-   h.hidden=false;
-   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-   h.innerHTML='<b>Как добавить на экран iPhone</b><p>' +
-     (ios
-       ? '1. Откройте эту страницу именно в Safari (не в Яндекс Браузере).<br>2. Нажмите «Поделиться» (квадрат со стрелкой вверх).<br>3. Прокрутите список действий и выберите «На экран Домой».<br>4. Включите «Открывать как веб-приложение», если такой переключатель отображается, и нажмите «Добавить».'
-       : 'Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран». Название пункта зависит от браузера.') +
-     '</p><p>Важно: сайт должен быть открыт по адресу HTTPS, а не как локальный HTML-файл.</p>';
-   h.scrollIntoView({block:'nearest'});
- });
+ const g=id=>document.getElementById(id),b=g('inst'),h=g('ih');let dp=null;
+ function ico(s){const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.fillStyle='#0f6b5c';x.fillRect(0,0,s,s);x.fillStyle='#fff';x.font='700 '+Math.round(s*.5)+'px system-ui,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Я',s/2,s*.45);x.fillStyle='#ff9a85';[.32,.5,.68].forEach(k=>{x.beginPath();x.arc(s*k,s*.76,s*.045,0,6.283);x.fill()});return c.toDataURL('image/png')}
+ try{const m={name:'Маршруты по Ярославлю',short_name:'Маршруты',lang:'ru',start_url:location.href.split('#')[0],scope:location.origin+'/',display:'standalone',background_color:'#f3f5f4',theme_color:'#0f6b5c',icons:[{src:ico(192),sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:ico(512),sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.append(l);
+  const a=document.createElement('link');a.rel='apple-touch-icon';a.href=ico(180);document.head.append(a)}catch(e){}
+ if(matchMedia('(display-mode:standalone)').matches||navigator.standalone)b.hidden=true;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+ addEventListener('appinstalled',()=>{b.hidden=true;h.hidden=true});
+ b.onclick=async()=>{
+  if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),fl=location.protocol==='file:';
+  h.hidden=false;
+  h.innerHTML='<b>Как добавить ярлык</b><p>'+(ios?'Нажмите «Поделиться» в Safari и выберите «На экран Домой».':'1. Откройте меню браузера (три точки или значок «≡»).<br>2. Выберите «Добавить ярлык», «Добавить на главный экран» или «Установить приложение». В разных версиях Яндекс Браузера пункт называется по-разному.<br>3. Подтвердите добавление.')+'</p>'+(fl?'<p>Страница открыта как файл на телефоне. Ярлык надёжнее добавлять со страницы, открытой по адресу https://.</p>':'');
+  h.scrollIntoView({block:'nearest'})};
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -477,5 +765,65 @@ load().then(()=>{
  $('go').disabled=true;
 });
 </script>
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const KEY_F='routelab_metro_favorites_v1', KEY_H='routelab_metro_history_v1', KEY_T='routelab_metro_theme_v1';
+ let favorites=[],history=[];
+ try{favorites=JSON.parse(localStorage.getItem(KEY_F)||'[]')}catch(e){}
+ try{history=JSON.parse(localStorage.getItem(KEY_H)||'[]')}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY_F,JSON.stringify(favorites));localStorage.setItem(KEY_H,JSON.stringify(history))}catch(e){}};
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const theme=localStorage.getItem(KEY_T)||'dark';document.body.dataset.theme=theme;updateThemeIcon();
+ function updateThemeIcon(){const i=$('themeIcon');if(i)i.textContent=document.body.dataset.theme==='light'?'☾':'☼'}
+ function setTheme(){document.body.dataset.theme=document.body.dataset.theme==='light'?'dark':'light';try{localStorage.setItem(KEY_T,document.body.dataset.theme)}catch(e){}updateThemeIcon()}
+ function modal(title,html){$('sheetTitle').textContent=title;$('sheetContent').innerHTML=html;$('metroModal').classList.add('open');$('metroModal').setAttribute('aria-hidden','false')}
+ function closeModal(){$('metroModal').classList.remove('open');$('metroModal').setAttribute('aria-hidden','true')}
+ $('sheetClose').addEventListener('click',closeModal);$('metroModal').addEventListener('click',e=>{if(e.target===$('metroModal'))closeModal()});
+ function openSaved(type){const arr=type==='favorites'?favorites:history;const title=type==='favorites'?'Избранные маршруты':'История поиска';
+  if(!arr.length){modal(title,'<p class="meta">Пока здесь пусто. '+(type==='favorites'?'Добавляй маршруты звёздочкой на карточке.':'Выполни поиск маршрута — он появится здесь.')+'</p>');return}
+  modal(title,arr.map((x,i)=>'<div class="saved-row"><button class="saved-main" data-open="'+type+'" data-i="'+i+'"><strong>'+esc(x.from)+' → '+esc(x.to)+'</strong><small>'+esc(x.detail||x.date||'Сохранено')+'</small></button><button class="saved-delete" data-del="'+type+'" data-i="'+i+'">✕</button></div>').join(''));
+ }
+ $('sheetContent').addEventListener('click',e=>{const del=e.target.closest('[data-del]');if(del){const a=del.dataset.del==='favorites'?favorites:history;a.splice(+del.dataset.i,1);save();openSaved(del.dataset.del);return}const op=e.target.closest('[data-open]');if(op){const a=op.dataset.open==='favorites'?favorites:history,x=a[+op.dataset.i];if(!x)return;$('from').value=x.from;$('to').value=x.to;closeModal();$('go').click();document.querySelector('[data-nav="route"]').click()}});
+ document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));
+  const a=b.dataset.nav;
+  if(a==='route')$('from').scrollIntoView({behavior:'smooth',block:'center'});
+  else if(a==='map')$('map').scrollIntoView({behavior:'smooth',block:'center'});
+  else if(a==='favorites'||a==='history')openSaved(a);
+  else if(a==='theme')setTheme();
+ }));
+ // Record successful searches while keeping the existing route engine untouched.
+ const go=$('go');if(go)go.addEventListener('click',()=>{
+  const from=$('from').value.trim(),to=$('to').value.trim();if(!from||!to)return;
+  const rec={from,to,detail:'Поиск · '+new Date().toLocaleString('ru-RU'),date:Date.now()};
+  history=history.filter(x=>!(x.from===from&&x.to===to));history.unshift(rec);history=history.slice(0,30);save();
+ },true);
+ // Add a non-intrusive favourite star to each route card after the original renderer updates it.
+ function decorateCards(){document.querySelectorAll('#res .card').forEach((card,index)=>{
+   if(card.querySelector('.fav-mark'))return;
+   const from=$('from').value.trim(),to=$('to').value.trim();
+   const detail=(card.querySelector('.chips')?.innerText||card.querySelector('.meta')?.innerText||'Маршрут').trim();
+   const key=from+'|'+to+'|'+detail;
+   const active=favorites.some(x=>x.key===key);
+   const star=document.createElement('span');star.className='fav-mark'+(active?' active':'');star.textContent=active?'★':'☆';star.setAttribute('role','button');star.setAttribute('tabindex','0');star.setAttribute('aria-label',active?'Убрать из избранного':'Добавить в избранное');
+   const toggle=e=>{e.preventDefault();e.stopPropagation();const at=favorites.findIndex(x=>x.key===key);if(at>=0)favorites.splice(at,1);else favorites.unshift({key,from,to,detail,date:Date.now()});favorites=favorites.slice(0,50);save();star.classList.toggle('active',at<0);star.textContent=at<0?'★':'☆'};
+   star.addEventListener('click',toggle);star.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){toggle(e)}});card.appendChild(star);
+  })}
+ const res=$('res');if(res)new MutationObserver(decorateCards).observe(res,{childList:true,subtree:true});decorateCards();
+ // Map tools: zoom, return to Yaroslavl, locate me, and redraw the currently selected route.
+ const mapEl=$('map');if(mapEl){
+  const tools=document.createElement('div');tools.className='map-tools';tools.innerHTML='<button class="map-tool" data-map="locate" title="Моё местоположение">⌖</button><button class="map-tool" data-map="plus" title="Приблизить">＋</button><button class="map-tool" data-map="minus" title="Отдалить">−</button><button class="map-tool" data-map="center" title="Центр Ярославля">◎</button><button class="map-tool" data-map="route" title="Показать маршрут">↗</button>';mapEl.appendChild(tools);
+  const legend=document.createElement('div');legend.className='map-legend';legend.textContent='● Автобус　● Троллейбус　● Трамвай';mapEl.appendChild(legend);
+  tools.addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;const a=b.dataset.map;
+   if(a==='plus')map.zoomIn();else if(a==='minus')map.zoomOut();else if(a==='center')map.setView([57.6261,39.8845],12);
+   else if(a==='route'){if(typeof draw==='function')draw();else map.setView([57.6261,39.8845],12)}
+   else if(a==='locate'){if(!navigator.geolocation){alert('Геолокация недоступна в этом браузере.');return}navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];map.setView(ll,16);if(window._userLoc)map.removeLayer(window._userLoc);window._userLoc=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#20c9ae',fillOpacity:1}).addTo(map).bindTooltip('Вы здесь').openTooltip()},()=>alert('Не удалось определить местоположение. Разрешите доступ к геолокации.'))}
+  });
+ }
+})();
+</script>
+
 </body>
 </html>
